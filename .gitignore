@@ -1,0 +1,14 @@
+# captures can be large and may contain device identifiers
+captures/
+# python venv
+.venv/
+# xcode build output + generated project
+ios-app/build/
+ios-app/NeoControl.xcodeproj/
+# misc
+.DS_Store
+*.pcap
+$CLAUDE_JOB_DIR
+
+__pycache__/
+*.pyc

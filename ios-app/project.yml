@@ -1,0 +1,34 @@
+name: NeoControl
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  NeoControl:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Neo Control
+        UILaunchScreen: {}
+        # iOS requires this to talk to a device on the local Wi-Fi (the drone).
+        NSLocalNetworkUsageDescription: "Connects to the DJI Neo over Wi-Fi to send flight commands."
+        # Bluetooth: register the controller with the drone (QuickConnect) before Wi-Fi.
+        NSBluetoothAlwaysUsageDescription: "Registers this controller with the DJI Neo over Bluetooth to unlock flight control."
+    # Auto-join the drone Wi-Fi (paid account + accepted Program License Agreement).
+    entitlements:
+      path: Sources/NeoControl.entitlements
+      properties:
+        com.apple.developer.networking.HotspotConfiguration: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lslv.neocontrol
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        DEVELOPMENT_TEAM: <APPLE_TEAM_ID>
+        CODE_SIGN_STYLE: Automatic
