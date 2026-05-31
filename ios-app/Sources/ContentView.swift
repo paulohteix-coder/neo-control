@@ -7,6 +7,10 @@ struct ContentView: View {
     @State private var net = NetInfo()
     @State private var ble = BLELink()
     @State private var logs = AppLog.shared
+    // Whole-flow connecting intent: true from the Connect tap, through BLE +
+    // Wi-Fi + UDP, until the link is ready (or it fails / is cancelled). Covers
+    // the gaps where no single sub-state reads "busy".
+    @State private var connecting = false
 
     var body: some View {
         ScrollView {
@@ -85,11 +89,11 @@ struct ContentView: View {
                 // connect / disconnect — full width. One Connect runs the whole
                 // flow: BLE register → Wi-Fi join (OS prompt) → UDP connect.
                 if link.state == .ready {
-                    Button(role: .destructive) { link.disconnect() } label: {
+                    Button(role: .destructive) { connecting = false; link.disconnect() } label: {
                         Text("Disconnect").frame(maxWidth: .infinity)
                     }.buttonStyle(.bordered)
-                } else if flowBusy {
-                    Button { link.disconnect(); ble.stop() } label: {
+                } else if connecting {
+                    Button { connecting = false; link.disconnect(); ble.stop() } label: {
                         Text("Connecting…").frame(maxWidth: .infinity)
                     }.buttonStyle(.bordered)
                 } else {
@@ -146,31 +150,31 @@ struct ContentView: View {
         .onChange(of: pad.forceLandTrigger) { _ in if link.state == .ready { link.sendForceLand() } }
         // Auto-chain: once BLE has joined the drone Wi-Fi, open the UDP link.
         .onChange(of: ble.wifiJoined) { if $0 && link.state == .idle { link.connect(pad: pad) } }
+        // The connect flow is over once the link is ready, idle, or errored…
+        .onChange(of: link.state) {
+            if $0 == .ready || $0 == .idle || $0 == .error { connecting = false }
+            updateIdleTimer()
+        }
+        // …or if BLE itself failed.
+        .onChange(of: ble.state) { if $0 == .error { connecting = false }; updateIdleTimer() }
         // Keep the screen awake while connecting/connected — if the phone sleeps,
         // iOS suspends the app and the link drops mid-flight.
-        .onChange(of: link.state) { _ in updateIdleTimer() }
-        .onChange(of: ble.state) { _ in updateIdleTimer() }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         }
     }
 
-    /// Disable auto-lock while the connect flow is active or the link is up.
-    private func updateIdleTimer() {
-        UIApplication.shared.isIdleTimerDisabled = (link.state != .idle) || flowBusy
-    }
-
-    /// One-tap flow like DJI Fly: if we already have Wi-Fi, connect; otherwise
-    /// run BLE (register → creds → join Wi-Fi), which then auto-connects above.
+    /// One-tap flow like DJI Fly: mark connecting for the WHOLE flow, then if we
+    /// already have Wi-Fi connect; otherwise run BLE (register → creds → join
+    /// Wi-Fi), which auto-connects above. `connecting` stays true across BLE +
+    /// Wi-Fi + UDP until link.state hits ready/idle/error (or BLE errors).
     private func connectAll() {
+        connecting = true
         if ble.wifiJoined { link.connect(pad: pad) } else { ble.start() }
     }
 
-    /// True while the connect flow is mid-progress (BLE working, or link opening).
-    private var flowBusy: Bool {
-        switch ble.state {
-        case .scanning, .connecting, .discovering, .registering: return true
-        default: return link.state == .connecting || link.state == .waiting
-        }
+    /// Disable auto-lock while connecting or while the link is up.
+    private func updateIdleTimer() {
+        UIApplication.shared.isIdleTimerDisabled = connecting || link.state == .ready
     }
 
     private func axisRow(_ name: String, _ v: Double) -> some View {
