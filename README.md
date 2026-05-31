@@ -43,12 +43,15 @@ and no authority grant** (see below for why that's surprising).
 ### What's *not* possible (and why)
 
 The drone gates its **telemetry/video stream** (`type-0x02`, OSD, battery,
-attitude) behind a **per-session keyed challenge-response** (`0x11/0x4a` ↔
-`0x11/0x15`/`0x43`) signed with an account/binding key we don't have. So the app
-flies **open-loop** — no on-screen video or telemetry. Crucially, that gate does
-**not** block flight: takeoff and manual sticks work without it. (Autonomous
-maneuvers like *auto*-land are gated, which is why landing is done by manual
-throttle-down instead.)
+attitude) behind **control authority**, which it decides **internally at Wi-Fi
+association** from the drone's account-binding state — its very first status frame
+already reads granted/denied. The authorized app proves itself with a per-session
+signature backed by an **account-binding key** (set when DJI Fly activated/bound
+the drone) that lives in the app's secure storage, not on the wire — so it can't
+be reproduced from packet captures. The app therefore flies **open-loop** — no
+on-screen video or telemetry. Crucially, that gate does **not** block flight:
+takeoff and manual sticks work without it. (Autonomous maneuvers like *auto*-land
+are gated, which is why landing is done by manual throttle-down instead.)
 
 ---
 
