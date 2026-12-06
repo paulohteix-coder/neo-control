@@ -121,6 +121,10 @@ import Observation
 
     private func handle(_ pkt: DUML.Packet) {
                 log.log("BLE RX: set=\(pkt.cmdSet) id=\(pkt.cmdId) len=\(pkt.payload.count)")
+                if pkt.cmdSet == 0x07 && pkt.cmdId == 0x45 {
+            let hex = pkt.payload.map { String(format: "%02X", $0) }.joined(separator: " ")
+            log.log("BLE registration response: \(hex)")
+        }
         guard pkt.cmdSet == 0x07 else { return }
         let p = pkt.payload
         switch pkt.cmdId {
