@@ -225,11 +225,27 @@ extension BLELink: CBCentralManagerDelegate, CBPeripheralDelegate {
         if ch.uuid == Self.notifyCh, writeChar != nil { register() }
     }
 
-    func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
+        func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
+        if let error = error {
+            log.log("BLE RX error: \(error.localizedDescription)")
+            return
+        }
+
         guard ch.uuid == Self.notifyCh, let d = ch.value else { return }
+
+        log.log("BLE RX: \(d.count) bytes received")
+
         rxBuf += [UInt8](d)
         let pkts = DUML.parseAll(rxBuf)
-        for pk in pkts { handle(pk) }
-        if !pkts.isEmpty { rxBuf.removeAll() }
+
+        log.log("BLE RX: \(pkts.count) valid packets")
+
+        for pk in pkts {
+            handle(pk)
+        }
+
+        if !pkts.isEmpty {
+            rxBuf.removeAll()
+        }
     }
 }
