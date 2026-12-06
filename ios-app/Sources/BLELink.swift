@@ -136,7 +136,12 @@ import Observation
             if let s = String(bytes: p[2...], encoding: .utf8) { ssid = s; log.log("BLE: SSID = \(s)"); joinWifiIfReady() }
         case 0x0e where p.count > 2:
             if let s = String(bytes: p[2...], encoding: .utf8) { password = s; log.log("BLE: password = \(s)"); joinWifiIfReady() }
-        default: break
+        case 0x45:
+    state = .error
+    lastError = "Registration not confirmed"
+    log.log("BLE: registration not confirmed")
+
+default: break
         }
     }
 
