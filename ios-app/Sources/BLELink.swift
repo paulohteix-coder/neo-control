@@ -120,6 +120,7 @@ import Observation
     }
 
     private func handle(_ pkt: DUML.Packet) {
+                log.log("BLE RX: set=\(pkt.cmdSet) id=\(pkt.cmdId) len=\(pkt.payload.count)")
         guard pkt.cmdSet == 0x07 else { return }
         let p = pkt.payload
         switch pkt.cmdId {
