@@ -107,7 +107,7 @@ struct ContentView: View {
                     Label("Take off", systemImage: "arrow.up.circle.fill").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent).tint(.green)
-                .disabled(link.state != .ready)
+                .disabled(link.state != .ready || !link.sessionAck)
 
                 // land / force land — side by side
                 HStack(spacing: 10) {
@@ -118,12 +118,12 @@ struct ContentView: View {
                         Text("Force land").frame(maxWidth: .infinity)
                     }.buttonStyle(.borderedProminent).tint(.red)
                 }
-                .disabled(link.state != .ready)
+               .disabled(link.state != .ready || !link.sessionAck)
 
                 // Debug: enumerate the FC parameter table (see PARAM_PROBE.md).
                 Button { link.probeParams() } label: {
                     Text("Probe params").frame(maxWidth: .infinity)
-                }.buttonStyle(.bordered).disabled(link.state != .ready)
+                }.buttonStyle(.bordered).disabled(link.state != .ready || !link.sessionAck)
             }
             .controlSize(.large)
 
@@ -145,7 +145,11 @@ struct ContentView: View {
             }
         }
         .padding()
-        .onChange(of: pad.takeoffPressed) { if $0 && link.state == .ready { link.sendTakeoff() } }
+        .onChange(of: pad.takeoffPressed) {
+    if $0 && link.state == .ready && link.sessionAck {
+        link.sendTakeoff()
+    }
+}
         .onChange(of: pad.landTrigger) { _ in if link.state == .ready { link.sendLand() } }
         .onChange(of: pad.forceLandTrigger) { _ in if link.state == .ready { link.sendForceLand() } }
         // Auto-chain: once BLE has joined the drone Wi-Fi, open the UDP link.
