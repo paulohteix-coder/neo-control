@@ -149,7 +149,15 @@ struct ContentView: View {
         .onChange(of: pad.landTrigger) { _ in if link.state == .ready { link.sendLand() } }
         .onChange(of: pad.forceLandTrigger) { _ in if link.state == .ready { link.sendForceLand() } }
         // Auto-chain: once BLE has joined the drone Wi-Fi, open the UDP link.
-        .onChange(of: ble.wifiJoined) { if $0 && link.state == .idle { link.connect(pad: pad) } }
+        .onChange(of: ble.wifiJoined) { _ in
+    connectIfReady()
+}
+.onChange(of: net.onDroneNet) { _ in
+    connectIfReady()
+}
+.onChange(of: ble.state) { _ in
+    connectIfReady()
+}
         // The connect flow is over once the link is ready, idle, or errored…
         .onChange(of: link.state) {
             if $0 == .ready || $0 == .idle || $0 == .error { connecting = false }
@@ -168,8 +176,24 @@ struct ContentView: View {
     /// Wi-Fi), which auto-connects above. `connecting` stays true across BLE +
     /// Wi-Fi + UDP until link.state hits ready/idle/error (or BLE errors).
     private func connectAll() {
-        connecting = true
-        if ble.wifiJoined { link.connect(pad: pad) } else { ble.start() }
+    connecting = true
+    updateIdleTimer()
+
+    if ble.state == .registered && net.onDroneNet {
+        connectIfReady()
+    } else {
+        ble.start()
+    }
+}
+
+private func connectIfReady() {
+    guard connecting,
+          ble.state == .registered,
+          net.onDroneNet,
+          link.state == .idle else { return }
+
+    link.connect(pad: pad)
+}
     }
 
     /// Disable auto-lock while connecting or while the link is up.
