@@ -198,7 +198,6 @@ private func connectIfReady() {
 
     link.connect(pad: pad)
 }
-    }
 
     /// Disable auto-lock while connecting or while the link is up.
     private func updateIdleTimer() {
